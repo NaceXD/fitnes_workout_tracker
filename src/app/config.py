@@ -1,7 +1,6 @@
-from urllib.parse import quote_plus
-
-from pydantic import SecretStr, computed_field
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
@@ -23,14 +22,15 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_db: int = 0
 
-    @computed_field
     @property
-    def database_url(self) -> str:
-        return (
-            f"postgresql+asyncpg://"
-            f"{quote_plus(self.db_user)}:"
-            f"{quote_plus(self.db_password.get_secret_value())}"
-            f"@{self.db_host}:{self.db_port}/{self.db_name}"
+    def database_url(self) -> URL:
+        return URL.create(
+            "postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
         )
 
 
