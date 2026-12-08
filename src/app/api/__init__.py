@@ -1,4 +1,4 @@
-from .deps import UserServiceDep
+from .deps import AuthServiceDep, CurrentUserDep, UserServiceDep
 from .router import api_router
 
-__all__ = ["UserServiceDep", "api_router"]
+__all__ = ["AuthServiceDep", "CurrentUserDep", "UserServiceDep", "api_router"]

@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
 
-from app.api import UserServiceDep
-from app.api.schemas import UserRegisterRequest, UserResponse
-from app.application.exceptions import EmailAlreadyExistsError
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
+
+from app.api import AuthServiceDep, UserServiceDep
+from app.api.schemas import TokenResponse, UserRegisterRequest, UserResponse
+from app.application.exceptions import EmailAlreadyExistsError, InvalidCredentialsError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -17,3 +20,16 @@ async def registration(payload: UserRegisterRequest, service: UserServiceDep):
             detail={"message": str(e), "field": "email", "value": e.email},
         ) from e
     return user
+
+
+@router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
+async def login(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()], service: AuthServiceDep
+):
+    try:
+        token = await service.login(email=form_data.username, password=form_data.password)
+    except InvalidCredentialsError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный email или пароль"
+        ) from e
+    return TokenResponse(access_token=token)
