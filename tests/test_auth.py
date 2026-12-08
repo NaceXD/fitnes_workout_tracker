@@ -84,3 +84,57 @@ async def test_register_disallowed_special_char(client):
     assert response.status_code == 422
     data = response.json()
     assert "detail" in data
+
+
+async def test_login_success(client):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+    response = await client.post(
+        url="/auth/login", data={"username": "user@test.com", "password": "TestP@ss123"}
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "access_token" in data
+    assert data["token_type"] == "bearer"
+
+
+async def test_login_invalid_credentials(client):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+
+    response_1 = await client.post(
+        url="/auth/login", data={"username": "test@user.com", "password": "TestP@ss123"}
+    )
+    response_2 = await client.post(
+        url="/auth/login", data={"username": "user@test.com", "password": "TestP@s123"}
+    )
+
+    assert response_1.status_code == 401
+    assert response_2.status_code == 401
+
+
+async def test_get_me_success(client):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss12"}
+    )
+    response = await client.post(
+        url="/auth/login", data={"username": "user@test.com", "password": "TestP@ss12"}
+    )
+    assert response.status_code == 200
+
+    data = response.json()
+    token = data["access_token"]
+    me_response = await client.get(url="/users/me", headers={"Authorization": f"Bearer {token}"})
+
+    assert me_response.status_code == 200
+    assert me_response.json()["email"] == "user@test.com"
+
+
+async def test_get_me_unauthorized(client):
+    response = await client.get(
+        url="/users/me",
+    )
+    assert response.status_code == 401
