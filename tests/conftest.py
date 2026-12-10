@@ -1,3 +1,4 @@
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -7,6 +8,7 @@ from sqlalchemy.pool import NullPool
 from app.config import settings
 from app.database import Base, get_session
 from app.main import app
+from tests.fakes import FakePasswordHasher, FakeTokenProvider, FakeUserRepository
 
 ADMIN_DB_URL = settings.database_url.set(database="postgres")
 TEST_DB_URL = settings.database_url.set(database="fitness_test")
@@ -59,3 +61,18 @@ async def client(setup_test_database):
         yield ac
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def fake_user_repo():
+    return FakeUserRepository()
+
+
+@pytest.fixture
+def fake_hasher():
+    return FakePasswordHasher()
+
+
+@pytest.fixture
+def fake_token_provider():
+    return FakeTokenProvider()
