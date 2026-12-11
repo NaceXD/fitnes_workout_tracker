@@ -1,0 +1,42 @@
+from datetime import datetime
+from uuid import UUID
+
+from app.application.exceptions import WorkoutNotFoundError
+from app.domain.entities import Workout, WorkoutSet
+from app.domain.ports import WorkoutRepository
+
+
+class WorkoutService:
+    def __init__(self, repo: WorkoutRepository):
+        self._repo = repo
+
+    async def create_workout(
+        self,
+        user_id: UUID,
+        title: str,
+        performed_at: datetime,
+        sets_data: list[dict],
+        notes: str | None = None,
+    ) -> Workout:
+        workout = Workout(user_id=user_id, title=title, performed_at=performed_at, notes=notes)
+        sets = [
+            WorkoutSet(
+                workout_id=workout.id,
+                exercise_id=item["exercise_id"],
+                sets=item["sets"],
+                reps=item["reps"],
+                weight=item["weight"],
+            )
+            for item in sets_data
+        ]
+
+        return await self._repo.create_workout(workout=workout, sets=sets)
+
+    async def get_user_workouts(self, user_id: UUID) -> list[Workout]:
+        return await self._repo.get_all_by_user(user_id=user_id)
+
+    async def get_workout(self, workout_id: UUID, user_id: UUID) -> Workout:
+        workout = await self._repo.get_by_id(workout_id=workout_id, user_id=user_id)
+        if not workout:
+            raise WorkoutNotFoundError(workout_id=workout_id)
+        return workout
