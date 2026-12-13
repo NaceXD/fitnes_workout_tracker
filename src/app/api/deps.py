@@ -4,10 +4,15 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.security import get_current_user
-from app.application.services import AuthService, UserService
+from app.application.services import AuthService, UserService, WorkoutService
 from app.database import get_session
 from app.domain.entities import User
-from app.infrastructure.adapters import Argon2PasswordHasher, JwtTokenProvider, UserPostgresAdapter
+from app.infrastructure.adapters import (
+    Argon2PasswordHasher,
+    JwtTokenProvider,
+    UserPostgresAdapter,
+    WorkoutPostgresAdapter,
+)
 
 _hasher = Argon2PasswordHasher()
 
@@ -29,3 +34,11 @@ def get_auth_service(session: Annotated[AsyncSession, Depends(get_session)]) -> 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def get_workout_service(session: Annotated[AsyncSession, Depends(get_session)]) -> WorkoutService:
+    adapter = WorkoutPostgresAdapter(session=session)
+    return WorkoutService(repo=adapter)
+
+
+WorkoutServiceDep = Annotated[WorkoutService, Depends(get_workout_service)]
