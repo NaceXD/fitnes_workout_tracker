@@ -10,7 +10,12 @@ from sqlalchemy.pool import NullPool
 from app.config import settings
 from app.database import Base, get_session
 from app.main import app
-from tests.fakes import FakePasswordHasher, FakeTokenProvider, FakeUserRepository
+from tests.fakes import (
+    FakePasswordHasher,
+    FakeTokenProvider,
+    FakeUserRepository,
+    FakeWorkoutRepository,
+)
 
 ADMIN_DB_URL = settings.database_url.set(database="postgres")
 TEST_DB_URL = settings.database_url.set(database="fitness_test")
@@ -113,3 +118,8 @@ async def second_user_token(client) -> str:
         url="/auth/login", data={"username": "user2@test.com", "password": "TestP@ss123"}
     )
     return response.json()["access_token"]
+
+
+@pytest.fixture
+def fake_workout_repo():
+    return FakeWorkoutRepository()
