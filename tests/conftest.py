@@ -1,3 +1,5 @@
+from uuid import UUID, uuid4
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -76,3 +78,38 @@ def fake_hasher():
 @pytest.fixture
 def fake_token_provider():
     return FakeTokenProvider()
+
+
+@pytest_asyncio.fixture
+async def test_exercise_id(setup_test_database) -> UUID:
+    exercise_id = uuid4()
+    async with setup_test_database.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO exercises (id, name, muscle_group) VALUES (:id, 'Жим лежа', 'Грудь')"
+            ),
+            {"id": exercise_id},
+        )
+    return exercise_id
+
+
+@pytest_asyncio.fixture
+async def auth_token(client) -> str:
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+    response = await client.post(
+        url="/auth/login", data={"username": "user@test.com", "password": "TestP@ss123"}
+    )
+    return response.json()["access_token"]
+
+
+@pytest_asyncio.fixture
+async def second_user_token(client) -> str:
+    await client.post(
+        url="/auth/register", json={"email": "user2@test.com", "password": "TestP@ss123"}
+    )
+    response = await client.post(
+        url="/auth/login", data={"username": "user2@test.com", "password": "TestP@ss123"}
+    )
+    return response.json()["access_token"]
