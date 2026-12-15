@@ -1,6 +1,6 @@
-from app.application.exceptions import EmailAlreadyExistsError
 from app.domain.entities import User
 from app.domain.ports import PasswordHasher, UserRepository
+from app.exceptions import EmailAlreadyExistsError
 
 
 class UserService:

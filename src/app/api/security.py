@@ -6,8 +6,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.exceptions import InvalidCredentialsError
 from app.database import get_session
+from app.exceptions import InvalidCredentialsError
 from app.infrastructure.adapters import JwtTokenProvider, UserPostgresAdapter
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")

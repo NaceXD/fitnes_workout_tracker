@@ -1,9 +1,9 @@
 from datetime import datetime
 from uuid import UUID
 
-from app.application.exceptions import WorkoutNotFoundError
 from app.domain.entities import Workout, WorkoutSet
 from app.domain.ports import WorkoutRepository
+from app.exceptions import WorkoutNotFoundError
 
 
 class WorkoutService:

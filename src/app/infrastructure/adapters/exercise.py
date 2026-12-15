@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import Exercise
-from app.domain.exceptions import ExerciseAlreadyExistsError
+from app.exceptions import ExerciseAlreadyExistsError
 from app.infrastructure.models import ExerciseORM
 
 

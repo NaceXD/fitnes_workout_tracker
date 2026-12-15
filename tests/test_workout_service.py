@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.application.exceptions import WorkoutNotFoundError
 from app.application.services import WorkoutService
+from app.exceptions import WorkoutNotFoundError
 
 
 async def test_create_workout_success(fake_workout_repo):
@@ -51,14 +51,13 @@ async def test_get_user_workouts_returns_only_own(fake_workout_repo):
         sets_data=sets_data,
         notes="Заметка",
     )
-    workout_2 = await service.create_workout(
+    await service.create_workout(
         user_id=user_2,
         title="Грудь",
         performed_at=datetime.now(UTC),
         sets_data=sets_data,
         notes="Заметка",
     )
-
     result = await service.get_user_workouts(user_id=user_1)
     assert len(result) == 1
     assert result[0].user_id == user_1

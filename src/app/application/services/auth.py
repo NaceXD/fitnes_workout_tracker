@@ -1,5 +1,5 @@
-from app.application.exceptions import InvalidCredentialsError
 from app.domain.ports import PasswordHasher, TokenProvider, UserRepository
+from app.exceptions import InvalidCredentialsError
 
 
 class AuthService:

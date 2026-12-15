@@ -5,7 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api import AuthServiceDep, UserServiceDep
 from app.api.schemas import TokenResponse, UserRegisterRequest, UserResponse
-from app.application.exceptions import EmailAlreadyExistsError, InvalidCredentialsError
+from app.exceptions import EmailAlreadyExistsError, InvalidCredentialsError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
