@@ -36,3 +36,7 @@ class ExerciseAlreadyExistsError(AppError):
 
 class ExerciseNotFoundError(AppError):
     status_code = 404
+
+    def __init__(self, exercise_id: UUID):
+        self.exercise_id = exercise_id
+        super().__init__(f"Упражнение '{exercise_id}' не найдено")
