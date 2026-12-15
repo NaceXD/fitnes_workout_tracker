@@ -1,9 +1,11 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import Exercise
+from app.domain.exceptions import ExerciseAlreadyExistsError
 from app.infrastructure.models import ExerciseORM
 
 
@@ -24,7 +26,13 @@ class ExercisePostgresAdapter:
             muscle_group=exercise.muscle_group,
         )
         self._session.add(exercise_orm)
-        await self._session.commit()
+        try:
+            await self._session.commit()
+        except IntegrityError as e:
+            await self._session.rollback()
+            raise ExerciseAlreadyExistsError(
+                name=exercise.name, muscle_group=exercise.muscle_group
+            ) from e
         await self._session.refresh(exercise_orm)
         return self._to_domain(orm=exercise_orm)
 
