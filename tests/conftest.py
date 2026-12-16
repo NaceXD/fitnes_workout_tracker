@@ -11,6 +11,7 @@ from app.config import settings
 from app.database import Base, get_session
 from app.main import app
 from tests.fakes import (
+    FakeExerciseRepository,
     FakePasswordHasher,
     FakeTokenProvider,
     FakeUserRepository,
@@ -123,3 +124,8 @@ async def second_user_token(client) -> str:
 @pytest.fixture
 def fake_workout_repo():
     return FakeWorkoutRepository()
+
+
+@pytest.fixture
+def fake_exercise_repo():
+    return FakeExerciseRepository()

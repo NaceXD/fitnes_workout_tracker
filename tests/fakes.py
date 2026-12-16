@@ -1,6 +1,7 @@
 from uuid import UUID
 
-from app.domain.entities import User, Workout, WorkoutSet
+from app.domain.entities import Exercise, User, Workout, WorkoutSet
+from app.exceptions import ExerciseAlreadyExistsError
 
 
 class FakeUserRepository:
@@ -55,3 +56,33 @@ class FakeWorkoutRepository:
         if not workout or workout.user_id != user_id:
             return None
         return workout
+
+
+class FakeExerciseRepository:
+    def __init__(self):
+        self.exercises = {}
+        self._by_name = {}
+
+    async def create(self, exercise: Exercise) -> Exercise:
+        key = (exercise.name.lower(), exercise.muscle_group.lower())
+        if key in self._by_name:
+            raise ExerciseAlreadyExistsError(name=exercise.name, muscle_group=exercise.muscle_group)
+        self.exercises[exercise.id] = exercise
+
+        self._by_name[key] = exercise.id
+        return exercise
+
+    async def get_all(self, muscle_group: str | None = None) -> list[Exercise]:
+        if muscle_group is None:
+            return list(self.exercises.values())
+        return [
+            e for e in self.exercises.values() if e.muscle_group.lower() == muscle_group.lower()
+        ]
+
+    async def get_by_id(self, exercise_id: UUID) -> Exercise | None:
+        return self.exercises.get(exercise_id)
+
+    async def get_by_name_and_group(self, name: str, muscle_group: str) -> Exercise | None:
+        key = (name.lower(), muscle_group.lower())
+        exercise_id = self._by_name.get(key)
+        return self.exercises.get(exercise_id) if exercise_id else None
