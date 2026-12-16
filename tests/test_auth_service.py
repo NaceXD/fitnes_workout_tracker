@@ -1,8 +1,8 @@
 import pytest
 
-from app.application.exceptions import InvalidCredentialsError
 from app.application.services import AuthService
 from app.domain.entities import User
+from app.exceptions import InvalidCredentialsError
 
 
 async def test_login_success(fake_user_repo, fake_hasher, fake_token_provider):

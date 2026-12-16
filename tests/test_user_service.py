@@ -1,7 +1,7 @@
 import pytest
 
-from app.application.exceptions import EmailAlreadyExistsError
 from app.application.services import UserService
+from app.exceptions import EmailAlreadyExistsError
 
 
 async def test_register_success(fake_user_repo, fake_hasher):

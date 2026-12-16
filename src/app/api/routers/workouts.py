@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.api import CurrentUserDep, WorkoutServiceDep
 from app.api.schemas import WorkoutCreateRequest, WorkoutResponse
-from app.application.exceptions import WorkoutNotFoundError
+from app.exceptions import WorkoutNotFoundError
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
