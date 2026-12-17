@@ -26,8 +26,9 @@ class WorkoutService:
                 sets=item["sets"],
                 reps=item["reps"],
                 weight=item["weight"],
+                position=index,
             )
-            for item in sets_data
+            for index, item in enumerate(sets_data)
         ]
 
         return await self._repo.create_workout(workout=workout, sets=sets)

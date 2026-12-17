@@ -11,6 +11,16 @@ class WorkoutSetCreate(BaseModel):
     weight: float = Field(ge=0)
 
 
+class WorkoutSetResponse(BaseModel):
+    id: UUID
+    exercise_id: UUID
+    sets: int
+    reps: int
+    weight: float
+    position: int
+    model_config = ConfigDict(from_attributes=True)
+
+
 class WorkoutCreateRequest(BaseModel):
     title: str
     performed_at: datetime
@@ -24,5 +34,5 @@ class WorkoutResponse(BaseModel):
     title: str
     performed_at: datetime
     notes: str | None
-
+    sets: list[WorkoutSetResponse]
     model_config = ConfigDict(from_attributes=True)

@@ -35,6 +35,7 @@ async def test_create_workout_success(fake_workout_repo):
     assert saved_set.weight == 50.0
     assert saved_set.exercise_id == exercise_id
     assert saved_set.workout_id == workout.id
+    assert saved_set.position == 0
 
 
 async def test_get_user_workouts_returns_only_own(fake_workout_repo):

@@ -9,4 +9,5 @@ class WorkoutSet:
     sets: int
     reps: int
     weight: float
+    position: int = 0
     id: UUID = field(default_factory=uuid4)
