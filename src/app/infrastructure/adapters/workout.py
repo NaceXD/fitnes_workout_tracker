@@ -18,6 +18,17 @@ class WorkoutPostgresAdapter:
             title=orm.title,
             performed_at=orm.performed_at,
             notes=orm.notes,
+            sets=[self._to_domain_set(s) for s in orm.sets],
+        )
+
+    def _to_domain_set(self, orm: WorkoutSetORM) -> WorkoutSet:
+        return WorkoutSet(
+            id=orm.id,
+            workout_id=orm.workout_id,
+            exercise_id=orm.exercise_id,
+            sets=orm.sets,
+            reps=orm.reps,
+            weight=orm.weight,
         )
 
     async def create_workout(self, workout: Workout, sets: list[WorkoutSet]) -> Workout:
@@ -44,7 +55,14 @@ class WorkoutPostgresAdapter:
 
         await self._session.commit()
 
-        return self._to_domain(orm=workout_orm)
+        return Workout(
+            id=workout_orm.id,
+            user_id=workout_orm.user_id,
+            title=workout_orm.title,
+            performed_at=workout_orm.performed_at,
+            notes=workout_orm.notes,
+            sets=sets,
+        )
 
     async def get_all_by_user(self, user_id: UUID) -> list[Workout]:
         stmt = select(WorkoutORM).where(WorkoutORM.user_id == user_id)
@@ -58,5 +76,4 @@ class WorkoutPostgresAdapter:
         stmt = select(WorkoutORM).where(WorkoutORM.id == workout_id, WorkoutORM.user_id == user_id)
         result = await self._session.execute(stmt)
         orm = result.scalar_one_or_none()
-
         return self._to_domain(orm=orm) if orm else None
