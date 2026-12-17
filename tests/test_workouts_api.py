@@ -17,6 +17,7 @@ async def test_create_workout_success(client, auth_token, test_exercise_id):
     assert data["sets"][0]["sets"] == 3
     assert data["sets"][0]["reps"] == 10
     assert data["sets"][0]["weight"] == 50.0
+    assert data["sets"][0]["position"] == 0
 
 
 async def test_get_workouts_list(client, auth_token, test_exercise_id):
@@ -117,6 +118,7 @@ async def test_get_workout_success(client, auth_token, test_exercise_id):
     assert data["id"] == created_id
     assert data["title"] == "Грудь"
     assert data["notes"] == "Тест тренировка"
+    assert data["sets"][0]["position"] == 0
 
 
 async def test_get_workout_with_multiple_sets(client, auth_token, test_exercise_id):
@@ -147,5 +149,55 @@ async def test_get_workout_with_multiple_sets(client, auth_token, test_exercise_
     data = response.json()
 
     assert len(data["sets"]) == 2
-    exercise_ids = {s["exercise_id"] for s in data["sets"]}
-    assert exercise_ids == {str(test_exercise_id), str(exercise_id)}
+    assert data["sets"][0]["exercise_id"] == str(test_exercise_id)
+    assert data["sets"][0]["position"] == 0
+    assert data["sets"][1]["exercise_id"] == str(exercise_id)
+    assert data["sets"][1]["position"] == 1
+
+
+async def test_get_workout_sets_order(client, auth_token, test_exercise_id):
+    ex2 = await client.post(
+        url="/exercises/",
+        json={"name": "Приседание", "muscle_group": "Ноги"},
+    )
+    assert ex2.status_code == 201
+    ex2_id = ex2.json()["id"]
+
+    ex3 = await client.post(
+        url="/exercises/",
+        json={"name": "Становая тяга", "muscle_group": "Спина"},
+    )
+    assert ex3.status_code == 201
+    ex3_id = ex3.json()["id"]
+
+    create_response = await client.post(
+        url="/workouts/",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Полная тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Три упражнения по порядку",
+            "sets": [
+                {"exercise_id": str(test_exercise_id), "sets": 3, "reps": 10, "weight": 50.0},
+                {"exercise_id": ex2_id, "sets": 4, "reps": 8, "weight": 70.0},
+                {"exercise_id": ex3_id, "sets": 3, "reps": 5, "weight": 100.0},
+            ],
+        },
+    )
+    assert create_response.status_code == 201
+    workout_id = create_response.json()["id"]
+
+    response = await client.get(
+        url=f"/workouts/{workout_id}",
+        headers={"Authorization": f"Bearer {auth_token}"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data["sets"]) == 3
+    assert [s["exercise_id"] for s in data["sets"]] == [
+        str(test_exercise_id),
+        ex2_id,
+        ex3_id,
+    ]
+    assert [s["position"] for s in data["sets"]] == [0, 1, 2]
