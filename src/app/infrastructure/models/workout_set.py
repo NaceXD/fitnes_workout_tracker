@@ -16,3 +16,4 @@ class WorkoutSetORM(Base):
     sets: Mapped[int] = mapped_column(Integer)
     reps: Mapped[int] = mapped_column(Integer)
     weight: Mapped[float] = mapped_column(Float)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)

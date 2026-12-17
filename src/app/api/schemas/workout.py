@@ -17,7 +17,7 @@ class WorkoutSetResponse(BaseModel):
     sets: int
     reps: int
     weight: float
-
+    position: int
     model_config = ConfigDict(from_attributes=True)
 
 

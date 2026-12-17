@@ -29,6 +29,7 @@ class WorkoutPostgresAdapter:
             sets=orm.sets,
             reps=orm.reps,
             weight=orm.weight,
+            position=orm.position,
         )
 
     async def create_workout(self, workout: Workout, sets: list[WorkoutSet]) -> Workout:
@@ -50,6 +51,7 @@ class WorkoutPostgresAdapter:
                 sets=s.sets,
                 reps=s.reps,
                 weight=s.weight,
+                position=s.position,
             )
             self._session.add(set_orm)
 

@@ -21,4 +21,6 @@ class WorkoutORM(Base):
     title: Mapped[str] = mapped_column(String(255))
     performed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    sets: Mapped[list[WorkoutSetORM]] = relationship(lazy="selectin")
+    sets: Mapped[list[WorkoutSetORM]] = relationship(
+        lazy="selectin", order_by="WorkoutSetORM.position, WorkoutSetORM.id"
+    )
