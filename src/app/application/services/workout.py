@@ -41,3 +41,39 @@ class WorkoutService:
         if not workout:
             raise WorkoutNotFoundError(workout_id=workout_id)
         return workout
+
+    async def update_workout(
+        self,
+        workout_id: UUID,
+        user_id: UUID,
+        title: str,
+        performed_at: datetime,
+        sets_data: list[dict],
+        notes: str | None = None,
+    ) -> Workout:
+        workout = await self._repo.get_by_id(workout_id=workout_id, user_id=user_id)
+        if workout is None:
+            raise WorkoutNotFoundError(workout_id=workout_id)
+        update = Workout(
+            id=workout.id, user_id=user_id, title=title, performed_at=performed_at, notes=notes
+        )
+        sets = [
+            WorkoutSet(
+                workout_id=workout.id,
+                exercise_id=item["exercise_id"],
+                sets=item["sets"],
+                reps=item["reps"],
+                weight=item["weight"],
+                position=index,
+            )
+            for index, item in enumerate(sets_data)
+        ]
+        result = await self._repo.update_workout(workout=update, sets=sets)
+        if result is None:
+            raise WorkoutNotFoundError(workout_id=workout_id)
+        return result
+
+    async def delete_workout(self, workout_id: UUID, user_id: UUID) -> None:
+        result = await self._repo.delete_workout(workout_id=workout_id, user_id=user_id)
+        if not result:
+            raise WorkoutNotFoundError(workout_id=workout_id)
