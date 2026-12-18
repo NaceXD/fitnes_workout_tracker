@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import Workout, WorkoutSet
@@ -79,3 +79,55 @@ class WorkoutPostgresAdapter:
         result = await self._session.execute(stmt)
         orm = result.scalar_one_or_none()
         return self._to_domain(orm=orm) if orm else None
+
+    async def update_workout(self, workout: Workout, sets: list[WorkoutSet]) -> Workout | None:
+        stmt = select(WorkoutORM).where(
+            WorkoutORM.id == workout.id,
+            WorkoutORM.user_id == workout.user_id,
+        )
+        result = await self._session.execute(stmt)
+        orm = result.scalar_one_or_none()
+        if orm is None:
+            return None
+
+        orm.title = workout.title
+        orm.performed_at = workout.performed_at
+        orm.notes = workout.notes
+
+        await self._session.execute(
+            delete(WorkoutSetORM).where(WorkoutSetORM.workout_id == workout.id)
+        )
+
+        for s in sets:
+            set_orm = WorkoutSetORM(
+                id=s.id,
+                workout_id=orm.id,
+                exercise_id=s.exercise_id,
+                sets=s.sets,
+                reps=s.reps,
+                weight=s.weight,
+                position=s.position,
+            )
+            self._session.add(set_orm)
+
+        await self._session.commit()
+
+        return Workout(
+            id=orm.id,
+            user_id=orm.user_id,
+            title=orm.title,
+            performed_at=orm.performed_at,
+            notes=orm.notes,
+            sets=sets,
+        )
+
+    async def delete_workout(self, workout_id: UUID, user_id: UUID) -> bool:
+        stmt = (
+            delete(WorkoutORM)
+            .where(WorkoutORM.id == workout_id, WorkoutORM.user_id == user_id)
+            .returning(WorkoutORM.id)
+        )
+        result = await self._session.execute(stmt)
+        deleted = result.scalar_one_or_none() is not None
+        await self._session.commit()
+        return deleted

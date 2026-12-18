@@ -57,6 +57,22 @@ class FakeWorkoutRepository:
             return None
         return workout
 
+    async def update_workout(self, workout: Workout, sets: list[WorkoutSet]) -> Workout | None:
+        existing = self.workouts.get(workout.id)
+        if existing is None or existing.user_id != workout.user_id:
+            return None
+        self.workouts[workout.id] = workout
+        self.sets[workout.id] = sets
+        return workout
+
+    async def delete_workout(self, workout_id: UUID, user_id: UUID) -> bool:
+        existing = self.workouts.get(workout_id)
+        if existing is None or existing.user_id != user_id:
+            return False
+        del self.workouts[workout_id]
+        self.sets.pop(workout_id, None)
+        return True
+
 
 class FakeExerciseRepository:
     def __init__(self):

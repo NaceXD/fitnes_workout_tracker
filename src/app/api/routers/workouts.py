@@ -1,10 +1,9 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 
 from app.api import CurrentUserDep, WorkoutServiceDep
 from app.api.schemas import WorkoutCreateRequest, WorkoutResponse
-from app.exceptions import WorkoutNotFoundError
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
@@ -30,9 +29,29 @@ async def get_workouts(service: WorkoutServiceDep, current_user: CurrentUserDep)
 
 @router.get("/{workout_id}", response_model=WorkoutResponse)
 async def workout_get(workout_id: UUID, service: WorkoutServiceDep, current_user: CurrentUserDep):
-    try:
-        return await service.get_workout(workout_id=workout_id, user_id=current_user.id)
-    except WorkoutNotFoundError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Тренировка не найдена"
-        ) from e
+    return await service.get_workout(workout_id=workout_id, user_id=current_user.id)
+
+
+@router.put("/{workout_id}", response_model=WorkoutResponse)
+async def workout_update(
+    workout_id: UUID,
+    payload: WorkoutCreateRequest,
+    service: WorkoutServiceDep,
+    current_user: CurrentUserDep,
+):
+    sets_data = [s.model_dump() for s in payload.sets]
+    return await service.update_workout(
+        workout_id=workout_id,
+        user_id=current_user.id,
+        title=payload.title,
+        performed_at=payload.performed_at,
+        sets_data=sets_data,
+        notes=payload.notes,
+    )
+
+
+@router.delete("/{workout_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def workout_delete(
+    workout_id: UUID, service: WorkoutServiceDep, current_user: CurrentUserDep
+):
+    await service.delete_workout(workout_id=workout_id, user_id=current_user.id)

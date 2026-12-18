@@ -1,3 +1,6 @@
+from uuid import uuid4
+
+
 async def test_create_workout_success(client, auth_token, test_exercise_id):
     response = await client.post(
         url="/workouts/",
@@ -201,3 +204,144 @@ async def test_get_workout_sets_order(client, auth_token, test_exercise_id):
         ex3_id,
     ]
     assert [s["position"] for s in data["sets"]] == [0, 1, 2]
+
+
+async def test_update_workout_success(client, auth_token, test_exercise_id):
+    created = await client.post(
+        url="/workouts/",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Заметка",
+            "sets": [{"exercise_id": str(test_exercise_id), "sets": 1, "reps": 1, "weight": 50.0}],
+        },
+    )
+    assert created.status_code == 201
+    created_id = created.json()["id"]
+    old_set_ids = {s["id"] for s in created.json()["sets"]}
+
+    ex2 = await client.post(
+        url="/exercises/",
+        json={"name": "Приседание", "muscle_group": "Ноги"},
+    )
+    assert ex2.status_code == 201
+    ex2_id = ex2.json()["id"]
+
+    response = await client.put(
+        url=f"/workouts/{created_id}",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка обновленная",
+            "performed_at": "2026-12-15T10:00:00Z",
+            "notes": "Заметка обновленная",
+            "sets": [
+                {"exercise_id": str(test_exercise_id), "sets": 2, "reps": 10, "weight": 50.0},
+                {"exercise_id": str(ex2_id), "sets": 5, "reps": 15, "weight": 60.0},
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["title"] == "Тест тренировка обновленная"
+    assert data["notes"] == "Заметка обновленная"
+    assert len(data["sets"]) == 2
+    assert [s["position"] for s in data["sets"]] == [0, 1]
+    assert old_set_ids.isdisjoint({s["id"] for s in data["sets"]})
+
+
+async def test_update_workout_not_found(client, auth_token, test_exercise_id):
+    response = await client.put(
+        url=f"/workouts/{uuid4()}",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Заметка",
+            "sets": [{"exercise_id": str(test_exercise_id), "sets": 1, "reps": 1, "weight": 50.0}],
+        },
+    )
+    assert response.status_code == 404
+
+
+async def test_update_foreign_workout_returns_404(
+    client, auth_token, second_user_token, test_exercise_id
+):
+    created = await client.post(
+        url="/workouts/",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Заметка",
+            "sets": [{"exercise_id": str(test_exercise_id), "sets": 1, "reps": 1, "weight": 50.0}],
+        },
+    )
+    assert created.status_code == 201
+    created_id = created.json()["id"]
+    response = await client.put(
+        url=f"/workouts/{created_id}",
+        headers={"Authorization": f"Bearer {second_user_token}"},
+        json={
+            "title": "Новое название",
+            "performed_at": "2026-12-15T10:00:00Z",
+            "notes": "Новая заметка",
+            "sets": [
+                {"exercise_id": str(test_exercise_id), "sets": 11, "reps": 15, "weight": 60.0}
+            ],
+        },
+    )
+    assert response.status_code == 404
+
+
+async def test_delete_workout_success(client, auth_token, test_exercise_id):
+    created = await client.post(
+        url="/workouts/",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Заметка",
+            "sets": [{"exercise_id": str(test_exercise_id), "sets": 1, "reps": 1, "weight": 50.0}],
+        },
+    )
+    assert created.status_code == 201
+    created_id = created.json()["id"]
+
+    delete_response = await client.delete(
+        url=f"/workouts/{created_id}", headers={"Authorization": f"Bearer {auth_token}"}
+    )
+    assert delete_response.status_code == 204
+    get_response = await client.get(
+        url=f"/workouts/{created_id}", headers={"Authorization": f"Bearer {auth_token}"}
+    )
+    assert get_response.status_code == 404
+
+
+async def test_delete_workout_not_found(client, auth_token):
+    response = await client.delete(
+        url=f"/workouts/{uuid4()}", headers={"Authorization": f"Bearer {auth_token}"}
+    )
+    assert response.status_code == 404
+
+
+async def test_delete_foreign_workout_returns_404(
+    client, auth_token, second_user_token, test_exercise_id
+):
+    created = await client.post(
+        url="/workouts/",
+        headers={"Authorization": f"Bearer {auth_token}"},
+        json={
+            "title": "Тест тренировка",
+            "performed_at": "2026-12-14T10:00:00Z",
+            "notes": "Заметка",
+            "sets": [{"exercise_id": str(test_exercise_id), "sets": 1, "reps": 1, "weight": 50.0}],
+        },
+    )
+    assert created.status_code == 201
+    created_id = created.json()["id"]
+    response = await client.delete(
+        url=f"/workouts/{created_id}", headers={"Authorization": f"Bearer {second_user_token}"}
+    )
+    assert response.status_code == 404
