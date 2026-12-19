@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 
@@ -39,4 +40,13 @@ class ExerciseNotFoundError(AppError):
 
     def __init__(self, exercise_id: UUID):
         self.exercise_id = exercise_id
-        super().__init__(f"Упражнение '{exercise_id}' не найдено")
+        super().__init__(f"Упражнение {exercise_id} не найдено")
+
+
+class InvalidDateRangeError(AppError):
+    status_code = 422
+
+    def __init__(self, from_date: date, to_date: date):
+        self.from_date = from_date
+        self.to_date = to_date
+        super().__init__(f"Начальная дата {from_date} не может быть позже конечной {to_date}")

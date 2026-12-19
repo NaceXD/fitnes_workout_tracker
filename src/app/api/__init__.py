@@ -2,6 +2,7 @@ from .deps import (
     AuthServiceDep,
     CurrentUserDep,
     ExerciseServiceDep,
+    ReportServiceDep,
     UserServiceDep,
     WorkoutServiceDep,
 )
@@ -11,6 +12,7 @@ __all__ = [
     "AuthServiceDep",
     "CurrentUserDep",
     "ExerciseServiceDep",
+    "ReportServiceDep",
     "UserServiceDep",
     "WorkoutServiceDep",
     "api_router",
