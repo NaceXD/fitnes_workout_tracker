@@ -1,7 +1,16 @@
 from datetime import date
 from uuid import UUID
 
-from app.domain.entities import Exercise, ReportSummary, User, Workout, WorkoutSet
+from app.domain.entities import (
+    Exercise,
+    ExerciseProgress,
+    PersonalRecord,
+    ReportSummary,
+    TopExercise,
+    User,
+    Workout,
+    WorkoutSet,
+)
 from app.exceptions import ExerciseAlreadyExistsError
 
 
@@ -109,6 +118,9 @@ class FakeReportRepository:
     def __init__(self, summary: ReportSummary | None = None):
         self._summary = summary
         self.last_call = None
+        self._records: list[PersonalRecord] = []
+        self._progress: ExerciseProgress | None = None
+        self._top: list[TopExercise] = []
 
     async def get_summary(self, user_id: UUID, from_date: date, to_date: date) -> ReportSummary:
         self.last_call = (user_id, from_date, to_date)
@@ -122,3 +134,14 @@ class FakeReportRepository:
             total_reps=0,
             total_sets=0,
         )
+
+    async def get_personal_records(self, user_id: UUID) -> list[PersonalRecord]:
+        return self._records
+
+    async def get_exercise_progress(
+        self, user_id: UUID, exercise_id: UUID
+    ) -> ExerciseProgress | None:
+        return self._progress
+
+    async def get_top_exercises(self, user_id: UUID, limit: int) -> list[TopExercise]:
+        return self._top[:limit]
