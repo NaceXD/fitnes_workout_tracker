@@ -1,6 +1,7 @@
+from datetime import date
 from uuid import UUID
 
-from app.domain.entities import Exercise, User, Workout, WorkoutSet
+from app.domain.entities import Exercise, ReportSummary, User, Workout, WorkoutSet
 from app.exceptions import ExerciseAlreadyExistsError
 
 
@@ -102,3 +103,22 @@ class FakeExerciseRepository:
         key = (name.lower(), muscle_group.lower())
         exercise_id = self._by_name.get(key)
         return self.exercises.get(exercise_id) if exercise_id else None
+
+
+class FakeReportRepository:
+    def __init__(self, summary: ReportSummary | None = None):
+        self._summary = summary
+        self.last_call = None
+
+    async def get_summary(self, user_id: UUID, from_date: date, to_date: date) -> ReportSummary:
+        self.last_call = (user_id, from_date, to_date)
+        if self._summary is not None:
+            return self._summary
+        return ReportSummary(
+            from_date=from_date,
+            to_date=to_date,
+            workouts_count=0,
+            total_volume=0.0,
+            total_reps=0,
+            total_sets=0,
+        )

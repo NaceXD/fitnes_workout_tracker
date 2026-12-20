@@ -13,6 +13,7 @@ from app.main import app
 from tests.fakes import (
     FakeExerciseRepository,
     FakePasswordHasher,
+    FakeReportRepository,
     FakeTokenProvider,
     FakeUserRepository,
     FakeWorkoutRepository,
@@ -129,3 +130,8 @@ def fake_workout_repo():
 @pytest.fixture
 def fake_exercise_repo():
     return FakeExerciseRepository()
+
+
+@pytest.fixture
+def fake_report_repo():
+    return FakeReportRepository()
