@@ -4,8 +4,14 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.entities import ReportSummary
-from app.infrastructure.models import WorkoutORM, WorkoutSetORM
+from app.domain.entities import (
+    ExerciseProgress,
+    ExerciseProgressPoint,
+    PersonalRecord,
+    ReportSummary,
+    TopExercise,
+)
+from app.infrastructure.models import ExerciseORM, WorkoutORM, WorkoutSetORM
 
 
 class ReportPostgresAdapter:
@@ -48,3 +54,98 @@ class ReportPostgresAdapter:
             total_sets=row.total_sets,
             total_reps=row.total_reps,
         )
+
+    async def get_personal_records(self, user_id: UUID) -> list[PersonalRecord]:
+        stmt = (
+            select(
+                WorkoutSetORM.exercise_id,
+                ExerciseORM.name.label("exercise_name"),
+                WorkoutSetORM.weight,
+                WorkoutORM.performed_at,
+            )
+            .select_from(WorkoutSetORM)
+            .join(WorkoutORM, WorkoutORM.id == WorkoutSetORM.workout_id)
+            .join(ExerciseORM, ExerciseORM.id == WorkoutSetORM.exercise_id)
+            .where(WorkoutORM.user_id == user_id)
+            .distinct(WorkoutSetORM.exercise_id)
+            .order_by(
+                WorkoutSetORM.exercise_id,
+                WorkoutSetORM.weight.desc(),
+                WorkoutORM.performed_at.asc(),
+            )
+        )
+
+        result = await self._session.execute(stmt)
+
+        rows = result.all()
+        return [
+            PersonalRecord(
+                exercise_id=row.exercise_id,
+                exercise_name=row.exercise_name,
+                max_weight=row.weight,
+                achieved_at=row.performed_at,
+            )
+            for row in rows
+        ]
+
+    async def get_exercise_progress(
+        self, user_id: UUID, exercise_id: UUID
+    ) -> ExerciseProgress | None:
+        ex_stmt = select(ExerciseORM.id, ExerciseORM.name).where(ExerciseORM.id == exercise_id)
+        ex_row = (await self._session.execute(ex_stmt)).one_or_none()
+        if ex_row is None:
+            return None
+        stmt = (
+            select(
+                WorkoutORM.performed_at,
+                func.max(WorkoutSetORM.weight).label("max_weight"),
+            )
+            .select_from(WorkoutSetORM)
+            .join(WorkoutORM, WorkoutORM.id == WorkoutSetORM.workout_id)
+            .where(
+                WorkoutORM.user_id == user_id,
+                WorkoutSetORM.exercise_id == exercise_id,
+            )
+            .group_by(WorkoutORM.id, WorkoutORM.performed_at)
+            .order_by(WorkoutORM.performed_at.asc())
+        )
+        rows = (await self._session.execute(stmt)).all()
+        points = [
+            ExerciseProgressPoint(performed_at=row.performed_at, max_weight=row.max_weight)
+            for row in rows
+        ]
+        return ExerciseProgress(exercise_id=exercise_id, exercise_name=ex_row.name, points=points)
+
+    async def get_top_exercises(self, user_id: UUID, limit: int) -> list[TopExercise]:
+        volume_expr = func.coalesce(
+            func.sum(WorkoutSetORM.weight * WorkoutSetORM.reps * WorkoutSetORM.sets), 0.0
+        ).label("total_volume")
+
+        stmt = (
+            select(
+                ExerciseORM.id.label("exercise_id"),
+                ExerciseORM.name.label("exercise_name"),
+                volume_expr,
+                func.coalesce(func.sum(WorkoutSetORM.sets), 0).label("total_sets"),
+                func.count(WorkoutORM.id.distinct()).label("usage_count"),
+            )
+            .select_from(WorkoutSetORM)
+            .join(WorkoutORM, WorkoutORM.id == WorkoutSetORM.workout_id)
+            .join(ExerciseORM, ExerciseORM.id == WorkoutSetORM.exercise_id)
+            .where(WorkoutORM.user_id == user_id)
+            .group_by(ExerciseORM.id, ExerciseORM.name)
+            .order_by(volume_expr.desc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(stmt)).all()
+
+        return [
+            TopExercise(
+                exercise_id=row.exercise_id,
+                exercise_name=row.exercise_name,
+                total_volume=float(row.total_volume),
+                total_sets=row.total_sets,
+                usage_count=row.usage_count,
+            )
+            for row in rows
+        ]
