@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import (
@@ -67,7 +68,7 @@ class ReportPostgresAdapter:
             .join(WorkoutORM, WorkoutORM.id == WorkoutSetORM.workout_id)
             .join(ExerciseORM, ExerciseORM.id == WorkoutSetORM.exercise_id)
             .where(WorkoutORM.user_id == user_id)
-            .distinct(WorkoutSetORM.exercise_id)
+            .ext(distinct_on(WorkoutSetORM.exercise_id))
             .order_by(
                 WorkoutSetORM.exercise_id,
                 WorkoutSetORM.weight.desc(),
