@@ -1,3 +1,3 @@
-from .connection import Base, get_session
+from .connection import Base, SessionFactory, engine, get_session
 
-__all__ = ["Base", "get_session"]
+__all__ = ["Base", "engine", "get_session", "SessionFactory"]

@@ -1,16 +1,23 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import api_router
+from app.database import engine
 from app.exceptions import AppError
+from app.infrastructure.redis import close_redis
 
-app = FastAPI(title="Fitness Workout Tracker")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await close_redis()
+    await engine.dispose()
+
+
+app = FastAPI(title="Fitness Workout Tracker", lifespan=lifespan)
 app.include_router(api_router)
-
-
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
 
 
 @app.exception_handler(AppError)

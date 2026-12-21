@@ -9,6 +9,21 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
+    networks:
+      - fitness_network
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - fitness_network
 
 volumes:
   pgdata:
+  redisdata:
+
+networks:
+  fitness_network:
+    driver: bridge
