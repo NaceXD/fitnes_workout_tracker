@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.security import get_current_user
@@ -21,6 +22,7 @@ from app.infrastructure.adapters import (
     UserPostgresAdapter,
     WorkoutPostgresAdapter,
 )
+from app.infrastructure.redis import get_redis
 
 _hasher = Argon2PasswordHasher()
 
@@ -66,3 +68,5 @@ def get_report_service(session: Annotated[AsyncSession, Depends(get_session)]) -
 
 
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
+
+RedisDep = Annotated[Redis, Depends(get_redis)]

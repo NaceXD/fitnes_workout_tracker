@@ -2,6 +2,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from fakeredis.aioredis import FakeRedis
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -9,6 +10,7 @@ from sqlalchemy.pool import NullPool
 
 from app.config import settings
 from app.database import Base, get_session
+from app.infrastructure.redis import get_redis
 from app.main import app
 from tests.fakes import (
     FakeExerciseRepository,
@@ -57,7 +59,7 @@ async def clean_database(setup_test_database):
 
 
 @pytest_asyncio.fixture
-async def client(setup_test_database):
+async def client(setup_test_database, fake_redis):
     TestSessionFactory = async_sessionmaker(bind=setup_test_database, expire_on_commit=False)
 
     async def override_get_session():
@@ -65,7 +67,7 @@ async def client(setup_test_database):
             yield session
 
     app.dependency_overrides[get_session] = override_get_session
-
+    app.dependency_overrides[get_redis] = lambda: fake_redis
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
@@ -135,3 +137,10 @@ def fake_exercise_repo():
 @pytest.fixture
 def fake_report_repo():
     return FakeReportRepository()
+
+
+@pytest_asyncio.fixture
+async def fake_redis():
+    redis = FakeRedis(decode_responses=True)
+    yield redis
+    await redis.aclose()
