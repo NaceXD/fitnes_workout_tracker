@@ -50,3 +50,12 @@ class InvalidDateRangeError(AppError):
         self.from_date = from_date
         self.to_date = to_date
         super().__init__(f"Начальная дата {from_date} не может быть позже конечной {to_date}")
+
+
+class TooManyRequestError(AppError):
+    status_code = 429
+
+    def __init__(self, key: str, retry_after: int):
+        self.key = key
+        self.retry_after = retry_after
+        super().__init__(f"Слишком много попыток. Повторите через {retry_after} секунд")
