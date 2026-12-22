@@ -1,9 +1,11 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import User
+from app.exceptions import EmailAlreadyExistsError
 from app.infrastructure.models import UserORM
 
 
@@ -29,7 +31,13 @@ class UserPostgresAdapter:
             is_active=user.is_active,
         )
         self._session.add(user_orm)
-        await self._session.commit()
+        try:
+            await self._session.commit()
+        except IntegrityError as e:
+            await self._session.rollback()
+            if getattr(e.orig, "pgcode", None) == "23505":
+                raise EmailAlreadyExistsError(email=user.email) from e
+            raise
         await self._session.refresh(user_orm)
         return self._to_domain(user_orm)
 

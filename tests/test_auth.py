@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 
@@ -34,6 +36,22 @@ async def test_register_invalid_email(client):
     assert response.status_code == 422
     data = response.json()
     assert "detail" in data
+
+
+async def test_register_race_condition(client):
+    results = await asyncio.gather(
+        client.post(
+            url="/auth/register",
+            json={"email": "race@test.com", "password": "TestP@ss123"},
+        ),
+        client.post(
+            url="/auth/register",
+            json={"email": "race@test.com", "password": "TestP@ss123"},
+        ),
+    )
+
+    statuses = sorted(r.status_code for r in results)
+    assert statuses == [201, 409]
 
 
 @pytest.mark.parametrize(
