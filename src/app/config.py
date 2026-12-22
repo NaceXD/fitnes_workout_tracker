@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_db: int = 0
 
+    login_ip_limit: int = 20
+    login_email_limit: int = 10
+    login_window_seconds: int = 60
+    brute_force_max_failures: int = 10
+    brute_force_block_seconds: int = 900
+
     @property
     def database_url(self) -> URL:
         return URL.create(

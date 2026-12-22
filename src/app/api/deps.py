@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import Depends
 from redis.asyncio import Redis
@@ -12,16 +12,21 @@ from app.application.services import (
     UserService,
     WorkoutService,
 )
+from app.application.services.auth import AuthLimits
+from app.config import settings
 from app.database import get_session
 from app.domain.entities import User
 from app.infrastructure.adapters import (
     Argon2PasswordHasher,
     ExercisePostgresAdapter,
     JwtTokenProvider,
+    RedisBruteForceProtector,
+    RedisRateLimiter,
     ReportPostgresAdapter,
     UserPostgresAdapter,
     WorkoutPostgresAdapter,
 )
+from app.infrastructure.protocols import RedisLike
 from app.infrastructure.redis import get_redis
 
 _hasher = Argon2PasswordHasher()
@@ -35,10 +40,28 @@ def get_user_service(session: Annotated[AsyncSession, Depends(get_session)]) -> 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 
 
-def get_auth_service(session: Annotated[AsyncSession, Depends(get_session)]) -> AuthService:
+def get_auth_service(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+) -> AuthService:
     adapter = UserPostgresAdapter(session=session)
     token_provider = JwtTokenProvider()
-    return AuthService(repo=adapter, hasher=_hasher, token_provider=token_provider)
+    limits = AuthLimits(
+        login_ip_limit=settings.login_ip_limit,
+        login_email_limit=settings.login_email_limit,
+        login_window_seconds=settings.login_window_seconds,
+        brute_force_max_failures=settings.brute_force_max_failures,
+        brute_force_block_seconds=settings.brute_force_block_seconds,
+    )
+    redis_client = cast(RedisLike, redis)
+    return AuthService(
+        repo=adapter,
+        hasher=_hasher,
+        token_provider=token_provider,
+        rate_limiter=RedisRateLimiter(redis=redis_client),
+        brute_force=RedisBruteForceProtector(redis=redis_client),
+        limits=limits,
+    )
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]

@@ -138,3 +138,42 @@ async def test_get_me_unauthorized(client):
         url="/users/me",
     )
     assert response.status_code == 401
+
+
+async def test_login_rate_limit_exceeded(client):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+    for _ in range(10):
+        r = await client.post(
+            url="/auth/login",
+            data={"username": "user@test.com", "password": "WrongP@ss123"},
+        )
+        assert r.status_code == 401
+    r = await client.post(
+        url="/auth/login",
+        data={"username": "user@test.com", "password": "WrongP@ss123"},
+    )
+    assert r.status_code == 429
+    assert "Retry-After" in r.headers
+
+
+async def test_login_brute_force_blocked(client, fake_redis):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+
+    for _ in range(10):
+        r = await client.post(
+            url="/auth/login",
+            data={"username": "user@test.com", "password": "WrongP@ss123"},
+        )
+        assert r.status_code == 401
+
+    await fake_redis.delete("login:email:user@test.com")
+
+    r = await client.post(
+        url="/auth/login",
+        data={"username": "user@test.com", "password": "WrongP@ss123"},
+    )
+    assert r.status_code == 423

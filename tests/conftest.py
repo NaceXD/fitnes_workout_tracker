@@ -13,8 +13,10 @@ from app.database import Base, get_session
 from app.infrastructure.redis import get_redis
 from app.main import app
 from tests.fakes import (
+    FakeBruteForceProtector,
     FakeExerciseRepository,
     FakePasswordHasher,
+    FakeRateLimiter,
     FakeReportRepository,
     FakeTokenProvider,
     FakeUserRepository,
@@ -144,3 +146,13 @@ async def fake_redis():
     redis = FakeRedis(decode_responses=True)
     yield redis
     await redis.aclose()
+
+
+@pytest.fixture
+def fake_rate_limiter():
+    return FakeRateLimiter()
+
+
+@pytest.fixture
+def fake_brute_force():
+    return FakeBruteForceProtector()

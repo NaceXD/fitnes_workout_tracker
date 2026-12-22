@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api import AuthServiceDep, UserServiceDep
@@ -24,12 +24,20 @@ async def registration(payload: UserRegisterRequest, service: UserServiceDep):
 
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
 async def login(
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()], service: AuthServiceDep
+    request: Request,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    service: AuthServiceDep,
 ):
+    client_ip = request.client.host if request.client else "unknown"
     try:
-        token = await service.login(email=form_data.username, password=form_data.password)
+        token = await service.login(
+            email=form_data.username,
+            password=form_data.password,
+            client_ip=client_ip,
+        )
     except InvalidCredentialsError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный email или пароль"
         ) from e
+
     return TokenResponse(access_token=token)
