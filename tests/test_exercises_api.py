@@ -1,3 +1,4 @@
+import asyncio
 from uuid import uuid4
 
 
@@ -42,6 +43,15 @@ async def test_create_exercise_case_insensitive_duplicate(client):
     assert response_2.status_code == 201
     assert response_2.json()["id"] == response_1.json()["id"]
     assert response_2.json()["description"] == "Упражнение на грудь"
+
+
+async def test_exercise_get_or_create_race_condition(client):
+    results = await asyncio.gather(
+        client.post(url="/exercises/", json={"name": "Race", "muscle_group": "Грудь"}),
+        client.post(url="/exercises/", json={"name": "Race", "muscle_group": "Грудь"}),
+    )
+    assert all(r.status_code == 201 for r in results)
+    assert results[0].json()["id"] == results[1].json()["id"]
 
 
 async def test_get_all_exercise(client):
