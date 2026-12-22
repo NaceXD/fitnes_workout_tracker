@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 
@@ -52,10 +52,25 @@ class InvalidDateRangeError(AppError):
         super().__init__(f"Начальная дата {from_date} не может быть позже конечной {to_date}")
 
 
-class TooManyRequestError(AppError):
+class TooManyRequestsError(AppError):
     status_code = 429
 
-    def __init__(self, key: str, retry_after: int):
+    def __init__(self, key: str, retry_after: int | None = None):
         self.key = key
         self.retry_after = retry_after
-        super().__init__(f"Слишком много попыток. Повторите через {retry_after} секунд")
+        message = "Слишком много попыток. Попробуйте позже"
+        if retry_after is not None:
+            message += f". Повторите через {retry_after} секунд"
+        super().__init__(message)
+
+
+class AccountBlockedError(AppError):
+    status_code = 423
+
+    def __init__(self, email: str, blocked_until: datetime | None = None):
+        self.email = email
+        self.blocked_until = blocked_until
+        message = "Аккаунт временно заблокирован. Попробуйте позже"
+        if blocked_until is not None:
+            message += f". Разблокировка: {blocked_until.isoformat()}"
+        super().__init__(message)
