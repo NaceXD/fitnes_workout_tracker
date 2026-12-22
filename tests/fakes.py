@@ -11,6 +11,7 @@ from app.domain.entities import (
     Workout,
     WorkoutSet,
 )
+from app.domain.ports import BlockStatus, RateLimitResult
 from app.exceptions import ExerciseAlreadyExistsError
 
 
@@ -145,3 +146,30 @@ class FakeReportRepository:
 
     async def get_top_exercises(self, user_id: UUID, limit: int) -> list[TopExercise]:
         return self._top[:limit]
+
+
+class FakeRateLimiter:
+    def __init__(self):
+        self._result = RateLimitResult(allowed=True)
+        self.calls: list[tuple[str, int, int]] = []
+
+    async def check(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        self.calls.append((key, limit, window_seconds))
+        return self._result
+
+
+class FakeBruteForceProtector:
+    def __init__(self):
+        self._block_status = BlockStatus(blocked=False)
+        self.register_failure_calls: list[tuple[str, int, int]] = []
+        self.reset_calls: list[str] = []
+
+    async def is_blocked(self, key: str) -> BlockStatus:
+        return self._block_status
+
+    async def register_failure(self, key: str, block_after: int, block_seconds: int) -> bool:
+        self.register_failure_calls.append((key, block_after, block_seconds))
+        return False
+
+    async def reset(self, key: str) -> None:
+        self.reset_calls.append(key)

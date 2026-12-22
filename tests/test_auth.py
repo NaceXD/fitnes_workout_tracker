@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 
@@ -34,6 +36,22 @@ async def test_register_invalid_email(client):
     assert response.status_code == 422
     data = response.json()
     assert "detail" in data
+
+
+async def test_register_race_condition(client):
+    results = await asyncio.gather(
+        client.post(
+            url="/auth/register",
+            json={"email": "race@test.com", "password": "TestP@ss123"},
+        ),
+        client.post(
+            url="/auth/register",
+            json={"email": "race@test.com", "password": "TestP@ss123"},
+        ),
+    )
+
+    statuses = sorted(r.status_code for r in results)
+    assert statuses == [201, 409]
 
 
 @pytest.mark.parametrize(
@@ -138,3 +156,42 @@ async def test_get_me_unauthorized(client):
         url="/users/me",
     )
     assert response.status_code == 401
+
+
+async def test_login_rate_limit_exceeded(client):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+    for _ in range(10):
+        r = await client.post(
+            url="/auth/login",
+            data={"username": "user@test.com", "password": "WrongP@ss123"},
+        )
+        assert r.status_code == 401
+    r = await client.post(
+        url="/auth/login",
+        data={"username": "user@test.com", "password": "WrongP@ss123"},
+    )
+    assert r.status_code == 429
+    assert "Retry-After" in r.headers
+
+
+async def test_login_brute_force_blocked(client, fake_redis):
+    await client.post(
+        url="/auth/register", json={"email": "user@test.com", "password": "TestP@ss123"}
+    )
+
+    for _ in range(10):
+        r = await client.post(
+            url="/auth/login",
+            data={"username": "user@test.com", "password": "WrongP@ss123"},
+        )
+        assert r.status_code == 401
+
+    await fake_redis.delete("login:email:user@test.com")
+
+    r = await client.post(
+        url="/auth/login",
+        data={"username": "user@test.com", "password": "WrongP@ss123"},
+    )
+    assert r.status_code == 423
