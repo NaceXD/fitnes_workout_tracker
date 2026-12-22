@@ -1,7 +1,10 @@
 import logging
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from redis.exceptions import RedisError
+
+from app.domain.ports import BlockStatus
 
 logger = logging.getLogger(__name__)
 
@@ -19,13 +22,23 @@ class RedisBruteForceProtector:
     def __init__(self, redis: _RedisLike):
         self._redis = redis
 
-    async def is_blocked(self, key: str) -> bool:
+    async def is_blocked(self, key: str) -> BlockStatus:
         blocked_key = f"login:blocked:{key}"
+
         try:
-            return await self._redis.exists(blocked_key) > 0
+            ttl = await self._redis.ttl(blocked_key)
         except RedisError as e:
             logger.warning("brute_force.redis_error", extra={"key": key, "error": str(e)})
-            return True
+            return BlockStatus(blocked=True)
+
+        if ttl == -2:
+            return BlockStatus(blocked=False, blocked_until=None)
+
+        if ttl == -1:
+            return BlockStatus(blocked=True)
+
+        blocked_until = datetime.now(UTC) + timedelta(seconds=ttl)
+        return BlockStatus(blocked=True, blocked_until=blocked_until)
 
     async def register_failure(self, key: str, block_after: int, block_seconds: int) -> bool:
         attempts_key = f"login:attempts:{key}"
