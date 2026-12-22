@@ -1,21 +1,15 @@
 import logging
-from typing import Protocol
 
 from redis.exceptions import RedisError
 
 from app.domain.ports import RateLimitResult
+from app.infrastructure.protocols import RedisLike
 
 logger = logging.getLogger(__name__)
 
 
-class _RedisLike(Protocol):
-    async def incr(self, name: str) -> int: ...
-    async def ttl(self, name: str) -> int: ...
-    async def expire(self, name: str, time: int) -> bool: ...
-
-
 class RedisRateLimiter:
-    def __init__(self, redis: _RedisLike):
+    def __init__(self, redis: RedisLike):
         self._redis = redis
 
     async def check(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:

@@ -1,25 +1,16 @@
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
 
 from redis.exceptions import RedisError
 
 from app.domain.ports import BlockStatus
+from app.infrastructure.protocols import RedisLike
 
 logger = logging.getLogger(__name__)
 
 
-class _RedisLike(Protocol):
-    async def incr(self, name: str) -> int: ...
-    async def ttl(self, name: str) -> int: ...
-    async def expire(self, name: str, time: int) -> bool: ...
-    async def exists(self, name: str) -> int: ...
-    async def set(self, name: str, value: str, ex: int | None = None) -> bool: ...
-    async def delete(self, name: str) -> int: ...
-
-
 class RedisBruteForceProtector:
-    def __init__(self, redis: _RedisLike):
+    def __init__(self, redis: RedisLike):
         self._redis = redis
 
     async def is_blocked(self, key: str) -> BlockStatus:
