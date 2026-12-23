@@ -1,4 +1,5 @@
 from .brute_force import RedisBruteForceProtector
+from .cache import RedisCache
 from .exercise import ExercisePostgresAdapter
 from .password import Argon2PasswordHasher
 from .rate_limiter import RedisRateLimiter
@@ -11,6 +12,7 @@ __all__ = [
     "Argon2PasswordHasher",
     "ExercisePostgresAdapter",
     "RedisBruteForceProtector",
+    "RedisCache",
     "RedisRateLimiter",
     "ReportPostgresAdapter",
     "JwtTokenProvider",

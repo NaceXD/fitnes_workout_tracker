@@ -1,6 +1,5 @@
-from redis.exceptions import RedisError
-
 from app.infrastructure.adapters import RedisRateLimiter
+from tests.fakes import BrokenRedis
 
 
 async def test_check_allows_within_limit(fake_redis):
@@ -41,17 +40,6 @@ async def test_check_returns_retry_after_when_blocked(fake_redis):
     assert result.allowed is False
     assert result.retry_after is not None
     assert 0 < result.retry_after <= 60
-
-
-class BrokenRedis:
-    async def incr(self, name: str) -> int:
-        raise RedisError("simulated")
-
-    async def ttl(self, name: str) -> int:
-        raise RedisError("simulated")
-
-    async def expire(self, name: str, time: int) -> bool:
-        raise RedisError("simulated")
 
 
 async def test_check_fail_open_on_redis_error():

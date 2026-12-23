@@ -1,8 +1,7 @@
 from datetime import UTC, datetime
 
-from redis.exceptions import RedisError
-
 from app.infrastructure.adapters import RedisBruteForceProtector
+from tests.fakes import BrokenRedis
 
 
 async def test_is_blocked_initial_false(fake_redis):
@@ -67,26 +66,6 @@ async def test_is_blocked_returns_blocked_until(fake_redis):
     assert result.blocked_until is not None
     diff = (result.blocked_until - datetime.now(UTC)).total_seconds()
     assert 800 < diff <= 900
-
-
-class BrokenRedis:
-    async def incr(self, name: str) -> int:
-        raise RedisError("simulated")
-
-    async def ttl(self, name: str) -> int:
-        raise RedisError("simulated")
-
-    async def expire(self, name: str, time: int) -> bool:
-        raise RedisError("simulated")
-
-    async def exists(self, name: str) -> int:
-        raise RedisError("simulated")
-
-    async def set(self, name: str, value: str, ex: int | None = None) -> bool:
-        raise RedisError("simulated")
-
-    async def delete(self, name: str) -> int:
-        raise RedisError("simulated")
 
 
 async def test_fail_closed_on_redis_error():

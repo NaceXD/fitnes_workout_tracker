@@ -105,3 +105,22 @@ async def test_get_exercise_by_id(client):
 async def test_get_exercise_not_found(client):
     response = await client.get(url=f"/exercises/{uuid4()}")
     assert response.status_code == 404
+
+
+async def test_exercises_cache_populated_after_get(client, fake_redis):
+
+    await client.post(url="/exercises/", json={"name": "Присед", "muscle_group": "Ноги"})
+
+    response = await client.get(url="/exercises/")
+    assert response.status_code == 200
+
+    assert await fake_redis.exists("cache:exercises:all") == 1
+
+
+async def test_exercises_cache_invalidated_on_create(client, fake_redis):
+
+    await client.get(url="/exercises/")
+    assert await fake_redis.exists("cache:exercises:all") == 1
+
+    await client.post(url="/exercises/", json={"name": "Планка", "muscle_group": "Пресс"})
+    assert await fake_redis.exists("cache:exercises:all") == 0
