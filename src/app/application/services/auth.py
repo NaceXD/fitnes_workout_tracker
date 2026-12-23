@@ -1,8 +1,8 @@
-import hashlib
 from dataclasses import dataclass
 
 import structlog
 
+from app.application.utils import email_hash
 from app.domain.ports import (
     BruteForceProtector,
     PasswordHasher,
@@ -13,10 +13,6 @@ from app.domain.ports import (
 from app.exceptions import AccountBlockedError, InvalidCredentialsError, TooManyRequestsError
 
 logger = structlog.get_logger(__name__)
-
-
-def _email_hash(email: str) -> str:
-    return hashlib.sha256(email.lower().encode()).hexdigest()[:8]
 
 
 @dataclass(frozen=True)
@@ -62,14 +58,14 @@ class AuthService:
             window_seconds=self._limits.login_window_seconds,
         )
         if not email_result.allowed:
-            logger.warning("login.rate_limited", scope="email", email=_email_hash(email=email))
+            logger.warning("login.rate_limited", scope="email", email=email_hash(email=email))
             raise TooManyRequestsError(
                 key=f"login:email:{email}", retry_after=email_result.retry_after
             )
 
         block_status = await self._brute_force.is_blocked(key=f"login:email:{email}")
         if block_status.blocked:
-            logger.warning("login.account_blocked", email=_email_hash(email=email))
+            logger.warning("login.account_blocked", email=email_hash(email=email))
             raise AccountBlockedError(email=email, blocked_until=block_status.blocked_until)
 
         user = await self._repo.get_by_email(email=email)
@@ -77,7 +73,7 @@ class AuthService:
         if not user or not user.is_active:
             logger.info(
                 "login.failed",
-                email=_email_hash(email=email),
+                email=email_hash(email=email),
                 reason="user_not_found_or_inactive",
             )
             await self._brute_force.register_failure(
@@ -93,7 +89,7 @@ class AuthService:
         if not is_valid:
             logger.info(
                 "login.failed",
-                email=_email_hash(email=email),
+                email=email_hash(email=email),
                 reason="wrong_password",
             )
             await self._brute_force.register_failure(

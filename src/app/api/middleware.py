@@ -7,6 +7,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 logger = structlog.get_logger(__name__)
+SLOW_REQUEST_THRESHOLD_MS = 1000
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
@@ -25,6 +26,15 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 status_code=response.status_code,
                 duration_ms=round(duration_ms, 2),
             )
+            if duration_ms > SLOW_REQUEST_THRESHOLD_MS:
+                logger.warning(
+                    "http.slow_request",
+                    method=request.method,
+                    path=request.url.path,
+                    status_code=response.status_code,
+                    duration_ms=round(duration_ms, 2),
+                )
+
             response.headers["X-Request-ID"] = request_id
             return response
         finally:
