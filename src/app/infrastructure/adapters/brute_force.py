@@ -1,12 +1,12 @@
-import logging
 from datetime import UTC, datetime, timedelta
 
+import structlog
 from redis.exceptions import RedisError
 
 from app.domain.ports import BlockStatus
 from app.infrastructure.protocols import RedisLike
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class RedisBruteForceProtector:
@@ -19,7 +19,7 @@ class RedisBruteForceProtector:
         try:
             ttl = await self._redis.ttl(blocked_key)
         except RedisError as e:
-            logger.warning("brute_force.redis_error", extra={"key": key, "error": str(e)})
+            logger.warning("brute_force.redis_error", key=key, error=str(e))
             return BlockStatus(blocked=True)
 
         if ttl == -2:
@@ -45,7 +45,7 @@ class RedisBruteForceProtector:
             return False
 
         except RedisError as e:
-            logger.warning("brute_force.redis_error", extra={"key": key, "error": str(e)})
+            logger.warning("brute_force.redis_error", key=key, error=str(e))
             return False
 
     async def reset(self, key: str) -> None:
@@ -53,4 +53,4 @@ class RedisBruteForceProtector:
             await self._redis.delete(f"login:attempts:{key}")
             await self._redis.delete(f"login:blocked:{key}")
         except RedisError as e:
-            logger.warning("brute_force.redis_error", extra={"key": key, "error": str(e)})
+            logger.warning("brute_force.redis_error", key=key, error=str(e))

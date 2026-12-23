@@ -1,11 +1,10 @@
-import logging
-
+import structlog
 from redis.exceptions import RedisError
 
 from app.domain.ports import RateLimitResult
 from app.infrastructure.protocols import RedisLike
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class RedisRateLimiter:
@@ -24,5 +23,5 @@ class RedisRateLimiter:
             else:
                 return RateLimitResult(allowed=False, retry_after=ttl)
         except RedisError as e:
-            logger.warning("rate_limiter.redis_error", extra={"key": key, "error": str(e)})
+            logger.warning("rate_limiter.redis_error", key=key, error=str(e))
             return RateLimitResult(allowed=True)

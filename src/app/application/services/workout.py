@@ -1,9 +1,13 @@
 from datetime import datetime
 from uuid import UUID
 
+import structlog
+
 from app.domain.entities import Workout, WorkoutSet
 from app.domain.ports import WorkoutRepository
 from app.exceptions import WorkoutNotFoundError
+
+logger = structlog.get_logger(__name__)
 
 
 class WorkoutService:
@@ -31,7 +35,14 @@ class WorkoutService:
             for index, item in enumerate(sets_data)
         ]
 
-        return await self._repo.create_workout(workout=workout, sets=sets)
+        created = await self._repo.create_workout(workout=workout, sets=sets)
+        logger.info(
+            "workout.created",
+            workout_id=str(created.id),
+            user_id=str(user_id),
+            title=title,
+        )
+        return created
 
     async def get_user_workouts(self, user_id: UUID) -> list[Workout]:
         return await self._repo.get_all_by_user(user_id=user_id)
@@ -71,9 +82,16 @@ class WorkoutService:
         result = await self._repo.update_workout(workout=update, sets=sets)
         if result is None:
             raise WorkoutNotFoundError(workout_id=workout_id)
+        logger.info(
+            "workout.updated",
+            workout_id=str(workout_id),
+            user_id=str(user_id),
+        )
+
         return result
 
     async def delete_workout(self, workout_id: UUID, user_id: UUID) -> None:
         result = await self._repo.delete_workout(workout_id=workout_id, user_id=user_id)
         if not result:
             raise WorkoutNotFoundError(workout_id=workout_id)
+        logger.info("workout.deleted", workout_id=str(workout_id), user_id=str(user_id))
