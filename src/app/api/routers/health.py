@@ -3,7 +3,7 @@ from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
 
-from app.api import RedisDep
+from app.api import RedisHealthDep
 
 logger = structlog.get_logger(__name__)
 
@@ -16,7 +16,7 @@ async def health() -> JSONResponse:
 
 
 @router.get("/redis")
-async def redis_health(redis: RedisDep) -> JSONResponse:
+async def redis_health(redis: RedisHealthDep) -> JSONResponse:
     try:
         await redis.ping()
         return JSONResponse(status_code=status.HTTP_200_OK, content={"redis": "ok"})

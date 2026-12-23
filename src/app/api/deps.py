@@ -27,7 +27,7 @@ from app.infrastructure.adapters import (
     WorkoutPostgresAdapter,
 )
 from app.infrastructure.protocols import RedisLike
-from app.infrastructure.redis import get_redis
+from app.infrastructure.redis import get_redis, get_redis_health
 
 _hasher = Argon2PasswordHasher()
 
@@ -93,3 +93,4 @@ def get_report_service(session: Annotated[AsyncSession, Depends(get_session)]) -
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
 
 RedisDep = Annotated[Redis, Depends(get_redis)]
+RedisHealthDep = Annotated[Redis, Depends(get_redis_health)]
