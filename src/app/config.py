@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
@@ -27,6 +29,8 @@ class Settings(BaseSettings):
     login_window_seconds: int = 60
     brute_force_max_failures: int = 10
     brute_force_block_seconds: int = 900
+
+    environment: Literal["dev", "prod"] = "dev"
 
     @property
     def database_url(self) -> URL:

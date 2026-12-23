@@ -3,10 +3,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import api_router
-from app.database import engine
-from app.exceptions import AppError, TooManyRequestsError
-from app.infrastructure.redis import close_redis
+from app.logging_config import configure_logging
+
+configure_logging()
+
+
+from app.api import api_router  # noqa: E402
+from app.api.middleware import RequestLoggingMiddleware  # noqa: E402
+from app.database import engine  # noqa: E402
+from app.exceptions import AppError, TooManyRequestsError  # noqa: E402
+from app.infrastructure.redis import close_redis  # noqa: E402
 
 
 @asynccontextmanager
@@ -17,6 +23,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Fitness Workout Tracker", lifespan=lifespan)
+app.add_middleware(RequestLoggingMiddleware)
 app.include_router(api_router)
 
 
