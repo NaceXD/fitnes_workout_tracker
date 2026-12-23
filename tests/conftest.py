@@ -28,7 +28,7 @@ ADMIN_DB_URL = settings.database_url.set(database="postgres")
 TEST_DB_URL = settings.database_url.set(database="fitness_test")
 
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
+@pytest_asyncio.fixture(scope="session")
 async def setup_test_database():
     admin_engine = create_async_engine(ADMIN_DB_URL, isolation_level="AUTOCOMMIT")
     async with admin_engine.connect() as conn:
@@ -52,7 +52,7 @@ async def setup_test_database():
     await admin_engine.dispose()
 
 
-@pytest_asyncio.fixture(autouse=True)
+@pytest_asyncio.fixture
 async def clean_database(setup_test_database):
     yield
 
@@ -62,7 +62,7 @@ async def clean_database(setup_test_database):
 
 
 @pytest_asyncio.fixture
-async def client(setup_test_database, fake_redis):
+async def client(setup_test_database, fake_redis, clean_database):
     TestSessionFactory = async_sessionmaker(bind=setup_test_database, expire_on_commit=False)
 
     async def override_get_session():
