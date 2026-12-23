@@ -10,7 +10,7 @@ from sqlalchemy.pool import NullPool
 
 from app.config import settings
 from app.database import Base, get_session
-from app.infrastructure.redis import get_redis
+from app.infrastructure.redis import get_redis, get_redis_health
 from app.main import app
 from tests.fakes import (
     FakeBruteForceProtector,
@@ -70,6 +70,7 @@ async def client(setup_test_database, fake_redis):
 
     app.dependency_overrides[get_session] = override_get_session
     app.dependency_overrides[get_redis] = lambda: fake_redis
+    app.dependency_overrides[get_redis_health] = lambda: fake_redis
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
