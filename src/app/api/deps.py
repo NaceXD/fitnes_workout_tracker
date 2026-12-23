@@ -21,6 +21,7 @@ from app.infrastructure.adapters import (
     ExercisePostgresAdapter,
     JwtTokenProvider,
     RedisBruteForceProtector,
+    RedisCache,
     RedisRateLimiter,
     ReportPostgresAdapter,
     UserPostgresAdapter,
@@ -77,9 +78,13 @@ def get_workout_service(session: Annotated[AsyncSession, Depends(get_session)]) 
 WorkoutServiceDep = Annotated[WorkoutService, Depends(get_workout_service)]
 
 
-def get_exercise_service(session: Annotated[AsyncSession, Depends(get_session)]) -> ExerciseService:
+def get_exercise_service(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+) -> ExerciseService:
     adapter = ExercisePostgresAdapter(session=session)
-    return ExerciseService(repo=adapter)
+    cache = RedisCache(redis=cast(RedisLike, redis))
+    return ExerciseService(repo=adapter, cache=cache)
 
 
 ExerciseServiceDep = Annotated[ExerciseService, Depends(get_exercise_service)]

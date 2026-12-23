@@ -14,6 +14,7 @@ from app.infrastructure.redis import get_redis, get_redis_health
 from app.main import app
 from tests.fakes import (
     FakeBruteForceProtector,
+    FakeCache,
     FakeExerciseRepository,
     FakePasswordHasher,
     FakeRateLimiter,
@@ -157,3 +158,8 @@ def fake_rate_limiter():
 @pytest.fixture
 def fake_brute_force():
     return FakeBruteForceProtector()
+
+
+@pytest.fixture
+def fake_cache():
+    return FakeCache()

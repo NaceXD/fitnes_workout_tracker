@@ -1,3 +1,4 @@
+import fnmatch
 from collections.abc import AsyncIterator
 from datetime import date
 from uuid import UUID
@@ -204,3 +205,26 @@ class BrokenRedis:
 
     def scan_iter(self, match: str | None = None) -> AsyncIterator[str]:
         raise RedisError("simulated")
+
+
+class FakeCache:
+    def __init__(self):
+        self._data: dict[str, str] = {}
+        self.get_calls: list[str] = []
+        self.set_calls: list[tuple[str, str, int]] = []
+        self.delete_pattern_calls: list[str] = []
+
+    async def get(self, key: str) -> str | None:
+        self.get_calls.append(key)
+        return self._data.get(key)
+
+    async def set(self, key: str, value: str, ttl: int) -> None:
+        self.set_calls.append((key, value, ttl))
+        self._data[key] = value
+
+    async def delete_pattern(self, pattern: str) -> int:
+        self.delete_pattern_calls.append(pattern)
+        keys_to_delete = [k for k in self._data if fnmatch.fnmatch(k, pattern)]
+        for k in keys_to_delete:
+            del self._data[k]
+        return len(keys_to_delete)
