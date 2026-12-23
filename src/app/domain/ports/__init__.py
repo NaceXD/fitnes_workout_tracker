@@ -1,4 +1,5 @@
 from .brute_force import BlockStatus, BruteForceProtector
+from .cache import Cache
 from .exercise import ExerciseRepository
 from .password import PasswordHasher
 from .rate_limiter import RateLimiter, RateLimitResult
@@ -10,6 +11,7 @@ from .workout import WorkoutRepository
 __all__ = [
     "BlockStatus",
     "BruteForceProtector",
+    "Cache",
     "ExerciseRepository",
     "PasswordHasher",
     "RateLimiter",

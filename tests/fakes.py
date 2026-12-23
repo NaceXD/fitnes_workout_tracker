@@ -1,5 +1,8 @@
+from collections.abc import AsyncIterator
 from datetime import date
 from uuid import UUID
+
+from redis.exceptions import RedisError
 
 from app.domain.entities import (
     Exercise,
@@ -173,3 +176,31 @@ class FakeBruteForceProtector:
 
     async def reset(self, key: str) -> None:
         self.reset_calls.append(key)
+
+
+class BrokenRedis:
+    """Redis-заглушка, все методы бросают RedisError. Для тестов fail-open/fail-closed."""
+
+    async def incr(self, name: str) -> int:
+        raise RedisError("simulated")
+
+    async def ttl(self, name: str) -> int:
+        raise RedisError("simulated")
+
+    async def expire(self, name: str, time: int) -> bool:
+        raise RedisError("simulated")
+
+    async def exists(self, name: str) -> int:
+        raise RedisError("simulated")
+
+    async def get(self, name: str) -> str | None:
+        raise RedisError("simulated")
+
+    async def set(self, name: str, value: str, ex: int | None = None) -> bool:
+        raise RedisError("simulated")
+
+    async def delete(self, *names: str) -> int:
+        raise RedisError("simulated")
+
+    def scan_iter(self, match: str | None = None) -> AsyncIterator[str]:
+        raise RedisError("simulated")
