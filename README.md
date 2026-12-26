@@ -1,12 +1,60 @@
+![CI](https://github.com/NaceXD/fitnes_workout_tracker/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.14-blue?logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
 # Fitness Workout Tracker
 
 REST API для отслеживания тренировок и прогресса, построенный на **FastAPI** с использованием **Clean Architecture**.
 
-![Python](https://img.shields.io/badge/Python-3.14-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D)
-![License](https://img.shields.io/badge/License-MIT-green)
+---
+
+## 🚀 Быстрый старт
+
+### Требования
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (или Docker + Docker Compose)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) — быстрый менеджер пакетов Python
+- Python 3.14 (uv установит его автоматически)
+
+### Установка
+
+```bash
+# 1. Клонировать репозиторий
+git clone https://github.com/NaceXD/fitness_workout_tracker.git
+cd fitness_workout_tracker
+
+# 2. Создать .env из примера
+cp .env.example .env
+# Отредактируйте .env при необходимости (дефолты работают для локалки)
+
+# 3. Установить зависимости
+uv sync
+
+# 4. Поднять PostgreSQL + Redis
+docker compose up -d
+
+# 5. Применить миграции
+uv run alembic upgrade head
+
+# 6. Наполнить справочник упражнений
+uv run python -m scripts.seed_exercises
+
+# 7. Запустить приложение
+uv run uvicorn src.app.main:app --reload
+```
+
+Откройте **<http://127.0.0.1:8000/docs>** — Swagger UI готов к использованию.
+
+### Первые шаги
+
+1. `POST /auth/register` — создать аккаунт
+2. Нажать **Authorize** → войти через `username` (email) + `password`
+3. `GET /users/me` — убедиться, что аутентификация работает
+4. `GET /exercises/` — посмотреть список упражнений
+5. `POST /workouts/` — создать первую тренировку
 
 ---
 
@@ -20,7 +68,7 @@ REST API для отслеживания тренировок и прогрес�
 - ⚡ **Кеширование** — справочник упражнений кешируется в Redis с автоматической инвалидацией при создании
 - 📝 **Структурированное логирование** — `structlog` с `request_id`, `client_ip` в contextvars, dev/prod рендереры, security и audit события
 - 🐳 **Готово к Docker** — PostgreSQL + Redis через Docker Compose
-- 🧪 **70+ тестов** — unit (быстрые, без БД) и integration (API + БД)
+- 🧪 **119 тестов** — unit (быстрые, без БД) и integration (API + БД)
 
 ---
 
@@ -115,53 +163,6 @@ tests/
 
 ---
 
-## 🚀 Быстрый старт
-
-### Требования
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (или Docker + Docker Compose)
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) — быстрый менеджер пакетов Python
-- Python 3.14 (uv установит его автоматически)
-
-### Установка
-
-```bash
-# 1. Клонировать репозиторий
-git clone https://github.com/NaceXD/fitness_workout_tracker.git
-cd fitness_workout_tracker
-
-# 2. Создать .env из примера
-cp .env.example .env
-# Отредактируйте .env при необходимости (дефолты работают для локалки)
-
-# 3. Установить зависимости
-uv sync
-
-# 4. Поднять PostgreSQL + Redis
-docker compose up -d
-
-# 5. Применить миграции
-uv run alembic upgrade head
-
-# 6. Наполнить справочник упражнений
-uv run python -m scripts.seed_exercises
-
-# 7. Запустить приложение
-uv run uvicorn src.app.main:app --reload
-```
-
-Откройте **http://127.0.0.1:8000/docs** — Swagger UI готов к использованию.
-
-### Первые шаги
-
-1. `POST /auth/register` — создать аккаунт
-2. Нажать **Authorize** → войти через `username` (email) + `password`
-3. `GET /users/me` — убедиться, что аутентификация работает
-4. `GET /exercises/` — посмотреть список упражнений
-5. `POST /workouts/` — создать первую тренировку
-
----
-
 ## ⚙️ Переменные окружения
 
 Скопируйте `.env.example` в `.env` и при необходимости отредактируйте.
@@ -207,8 +208,13 @@ uv run python -c "import secrets; print(secrets.token_hex(32))"
 
 Интерактивная документация:
 
-- **Swagger UI** — http://127.0.0.1:8000/docs
-- **ReDoc** — http://127.0.0.1:8000/redoc
+- **Swagger UI** — <http://127.0.0.1:8000/docs>
+- **ReDoc** — <http://127.0.0.1:8000/redoc>
+
+### Скриншоты Swagger UI
+
+![Swagger UI — Auth, Users, Workouts, Exercises](docs/swagger.png)
+![Swagger UI — Reports и Health](docs/swagger-reports.png)
 
 ---
 
