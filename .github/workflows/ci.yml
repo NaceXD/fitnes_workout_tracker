@@ -9,6 +9,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: test_password
+      JWT_SECRET: test_secret_key_for_ci_only_1234567890
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
